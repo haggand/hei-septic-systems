@@ -450,6 +450,7 @@ footer b{color:#fff}
    </select></label>
    <label class="full">Tell us more<textarea id="f-msg" name="message" placeholder="Tank size if you know it, when it was last pumped, anything you've noticed"></textarea></label>
    <button class="btn go" type="submit">Send request</button>
+   <input id="f-hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
    <p class="sent" id="sent" role="status" hidden></p>
   </form>
  </div>
@@ -577,39 +578,35 @@ document.getElementById('minus').onclick=()=>{ppl.value=Math.max(1,+ppl.value-1)
 document.getElementById('plus').onclick=()=>{ppl.value=Math.min(8,+ppl.value+1);draw()};
 draw();
 
-/* form: sends to Wix Forms ("HEI Septic quote request" on the Haggan Enterprises Inc. Custom site) */
-const CLIENT_ID='7896e71b-d4a7-458b-ae0f-98748f0fe692',FORM_ID='f8e195a3-b7fd-48de-a067-cab91a9a9af2';
+/* form: emails each request to heiseptic@gmail.com through FormSubmit (formsubmit.co) */
+const FORM_URL='https://formsubmit.co/ajax/heiseptic@gmail.com';
 const form=document.getElementById('quote'),sent=document.getElementById('sent'),btn=form.querySelector('button[type=submit]');
 const val=id=>document.getElementById(id).value.trim();
-const phoneE164=p=>{const d=p.replace(/\D/g,'');if(d.length===10)return '+1'+d;if(d.length===11&&d[0]==='1')return '+'+d;return d?'+'+d:''};
-async function token(){
- try{const t=JSON.parse(localStorage.getItem('hei-wix-token')||'null');if(t&&t.exp>Date.now()+60000)return t.access}catch(e){}
- const r=await fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:CLIENT_ID,grantType:'anonymous'})});
- if(!r.ok)throw new Error('token');
- const j=await r.json();
- try{localStorage.setItem('hei-wix-token',JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000}))}catch(e){}
- return j.access_token;
-}
 const tell=(msg,ok)=>{sent.textContent=msg;sent.style.background=ok?'#0b3f3b':'#7a2a10';sent.hidden=false};
 form.addEventListener('submit',async e=>{
  e.preventDefault();
+ if(val('f-hp'))return; /* hidden trap field: only bots fill it */
  const nm=document.getElementById('f-name');
  if(!val('f-name')){nm.focus();nm.setCustomValidity('Please add your name');nm.reportValidity();nm.setCustomValidity('');return}
  if(!val('f-phone')&&!val('f-email')){tell('Please add a phone number or an email so we can reach you.',false);document.getElementById('f-phone').focus();return}
  const em=document.getElementById('f-email');
  if(val('f-email')&&!em.checkValidity()){em.reportValidity();return}
- const subs={full_name_f3a7:val('f-name'),service_d86e:document.getElementById('f-svc').value};
- if(val('f-phone'))subs.phone_c720=phoneE164(val('f-phone'));
- if(val('f-email'))subs.email_b295=val('f-email');
- if(val('f-town'))subs.town_3234=val('f-town');
- if(val('f-msg'))subs.message_cd5f=val('f-msg');
+ const body={
+  _subject:'New quote request: '+val('f-name')+(val('f-town')?' ('+val('f-town')+')':''),
+  _template:'table',
+  Name:val('f-name'),
+  Phone:val('f-phone')||'-',
+  Email:val('f-email')||'-',
+  Town:val('f-town')||'-',
+  Service:document.getElementById('f-svc').value,
+  Message:val('f-msg')||'-'
+ };
+ if(val('f-email'))body._replyto=val('f-email');
  btn.disabled=true;btn.textContent='Sending…';sent.hidden=true;
  try{
-  let access=await token();
-  const send=a=>fetch('https://www.wixapis.com/form-submission-service/v4/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:a},body:JSON.stringify({submission:{formId:FORM_ID,submissions:subs}})});
-  let r=await send(access);
-  if(r.status===401){try{localStorage.removeItem('hei-wix-token')}catch(x){}access=await token();r=await send(access)}
-  if(!r.ok)throw new Error('submit '+r.status);
+  const r=await fetch(FORM_URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||String(j.success)!=='true')throw new Error(j.message||('submit '+r.status));
   form.reset();
   tell('Thanks, we got your request. We will get back to you soon to set up a visit.',true);
  }catch(err){

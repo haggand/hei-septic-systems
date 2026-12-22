@@ -444,7 +444,23 @@ footer b{color:#fff}
    <label>Your name<input id="f-name" name="name" autocomplete="name" required></label>
    <label>Phone<input id="f-phone" name="phone" type="tel" autocomplete="tel"></label>
    <label class="full">Email<input id="f-email" name="email" type="email" autocomplete="email"></label>
-   <label>Town<input id="f-town" name="town" autocomplete="address-level2" placeholder="Wall Township"></label>
+   <label>Town<select id="f-town" name="town">
+    <option value="">Choose your town</option>
+    <option>Princeton</option>
+    <option>Rocky Hill</option>
+    <option>Montgomery / Skillman</option>
+    <option>Belle Mead</option>
+    <option>Hillsborough</option>
+    <option>Hopewell</option>
+    <option>Pennington</option>
+    <option>Lawrence / Lawrenceville</option>
+    <option>West Windsor</option>
+    <option>Plainsboro</option>
+    <option>Cranbury</option>
+    <option>South Brunswick</option>
+    <option>Franklin / Kingston</option>
+    <option value="Other town">Other town (tell us below)</option>
+   </select></label>
    <label>What do you need?<select id="f-svc" name="service">
     <option>New septic system</option><option>Septic replacement</option><option>Pumping and cleaning</option><option>Inspection</option><option>Home sale inspection</option><option>Repair</option><option>Something else</option>
    </select></label>
